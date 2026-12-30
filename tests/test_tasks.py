@@ -1,5 +1,8 @@
-import logging
+#pytest -v -s -m debug tests/test_tasks.py
 
+import logging
+import time
+import pdb
 import pytest
 from httpx import AsyncClient
 
@@ -18,15 +21,15 @@ TASK_PAYLOAD = {
 }
 
 TASK_PAYLOAD_2 = {
-    "description": "Implement JWT authenticationa",
-    "module": "Authentication",
-    "estimation_hours": 4.0,
-    "actual_working_hours": 0.0,
-    "points": 5,
+    "description": "Implement APIS",
+    "module": "Test Module",
+    "estimation_hours": 4.5,
+    "actual_working_hours": 1.0,
+    "points": 3,
     "priority": "high",
     "difficulty": "hard",
     "status": "todo",
-    "notes": "Use python-jose library",
+    "notes": "Test Payload 2",
 }
 
 
@@ -162,6 +165,49 @@ class TestListTasks:
 @pytest.mark.asyncio
 class TestGetTask:
 
+    @pytest.mark.debug
+    async def test_get_task(self, client: AsyncClient, auth_headers: dict):
+        logger.info("Test 01 Get a task")
+
+        # Create a new task
+        logger.info("*" * 70)
+        logger.info("Preconditions:")
+        await client.post("/api/v1/tasks", json=TASK_PAYLOAD, headers=auth_headers)
+        resp = await client.get("/api/v1/tasks", headers=auth_headers)
+        task_id = resp.json()["items"][0]["id"]
+        logger.info(f"TEST | get_task | success | GET /api/v1/tasks response {resp.status_code}, Data: {resp.json()}")
+        logger.info(f"ID created: f{task_id}")
+
+        await client.post("/api/v1/tasks", json=TASK_PAYLOAD_2, headers=auth_headers)
+        resp2 = await client.get("/api/v1/tasks", headers=auth_headers)
+        task_id2 = resp2.json()["items"][0]["id"]
+        logger.info(f"TEST | get_task | success | GET /api/v1/tasks response {resp2.status_code}, Data: {resp2.json()}")
+        logger.info(f"ID created: f{task_id2}")
+        
+
+        logger.info("*" * 70)
+        logger.info("Test steps:")
+        get_resp = await client.get("/api/v1/tasks", headers=auth_headers)
+        logger.info(f"TEST | get_task | success | GET /api/v1/tasks response {get_resp.status_code}, Data: {get_resp.json()}") 
+        
+        assert get_resp.status_code == 200
+        logger.info(f"Pass the response code expected 200, Received f{get_resp.status_code}")
+        assert get_resp.json()["items"][0]["id"] == task_id2
+        logger.info(f"Pass, Received f{get_resp.json()["items"][0]["id"]}")
+        assert get_resp.json()["items"][1]["id"] == task_id
+        logger.info(f"Pass, Received f{get_resp.json()["items"][1]["id"]}")
+
+    @pytest.mark.smoke
+    async def test_get_task_1(self, client: AsyncClient, auth_headers: dict):
+        
+        logger.info("Just checking 1")
+        create_resp = await client.post("/api/v1/tasks", json=TASK_PAYLOAD, headers=auth_headers)
+        resp = await client.get("/api/v1/tasks", headers=auth_headers)
+        logger.info(f"TEST | get_task | success | GET /api/v1/tasks response {resp.status_code}, Data: {resp.json()}")
+        
+        #assert resp.status_code == 200
+        #assert resp.json()["id"] == task_id 
+
     @pytest.mark.smoke
     async def test_get_task_success(self, client: AsyncClient, auth_headers: dict):
         logger.info("TEST | get_task | success | creating task then retrieving task list")
@@ -174,9 +220,10 @@ class TestGetTask:
         logger.info("TEST | get_task | success | GET /api/v1/tasks response status=%d body=%s", resp.status_code, resp.json())
         print(f"Response: {resp.json()}")
 
-        #assert resp.status_code == 200
-        #assert resp.json()["id"] == task_id
+        assert resp.status_code == 200
+        assert resp.json()["id"] == task_id
 
+    @pytest.mark.smoke
     async def test_get_task_not_found(self, client: AsyncClient, auth_headers: dict):
         logger.info("TEST | get_task | not_found | requesting non-existent task_id=9999")
         resp = await client.get("/api/v1/tasks/9999", headers=auth_headers)
@@ -191,7 +238,7 @@ class TestUpdateTask:
         logger.info("TEST | update_task | put | creating a task then doing a full PUT update")
         create_resp = await client.post("/api/v1/tasks", json=TASK_PAYLOAD, headers=auth_headers)
         task_id = create_resp.json()["id"]
-        logger.info("TEST | update_task | put | created task_id=%d, updating status=in_progress actual_working_hours=2.0", task_id)
+        logger.info(f"TEST | update_task | put | created task_id={task_id}, updating status=in_progress actual_working_hours=2.0")
 
         resp = await client.put(
             f"/api/v1/tasks/{task_id}",

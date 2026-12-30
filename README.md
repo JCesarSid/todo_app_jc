@@ -228,8 +228,12 @@ curl -X POST http://127.0.0.1:8000/api/v1/auth/register \
   "access_token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwidHlwZSI6ImFjY2VzcyIsImV4cCI6MTc5MjgxNTgyNn0.YVyqFNvkm1GYCm2syXLhlJGifgPvNGvjncqSVT9NOzo","refresh_token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwidHlwZSI6InJlZnJlc2giLCJleHAiOjE3OTM0MTg4MjZ9.Pfcql74KBstJLoojMIcxUvS-8FOJhrR5Xi-pEROOQY0","token_type":"bearer"
 
   curl -X GET http://127.0.0.1:8000/api/v1/tasks \
-  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwidHlwZSI6ImFjY2VzcyIsImV4cCI6MTc5MjgxNTgyNn0.YVyqFNvkm1GYCm2syXLhlJGifgPvNGvjncqSVT9NOzo" \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwidHlwZSI6ImFjY2VzcyIsImV4cCI6MTc5MzU4OTI2OH0.rt1YJ1siWxtgQoZlytxaT7giPyeXZttd63NiASENYko" \
   -H "Content-Type: application/json" | jq .
 
   curl -X GET http://127.0.0.1:8000/api/v1/tasks \
   -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwidHlwZSI6ImFjY2VzcyIsImV4cCI6MTc5MjgxNTgyNn0.YVyqFNvkm1GYCm2syXLhlJGifgPvNGvjncqSVT9NOzo","refresh_token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwidHlwZSI6InJlZnJlc2giLCJleHAiOjE3OTM0MTg4MjZ9.Pfcql74KBstJLoojMIcxUvS-8FOJhrR5Xi-pEROOQY0"
+
+  USERTEST
+  test@gmail.com
+  @Julio12345

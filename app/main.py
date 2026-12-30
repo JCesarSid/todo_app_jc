@@ -1,13 +1,18 @@
 import time
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api.v1.router import api_router
 from app.core.config import settings
 from app.core.logging import get_logger, setup_logging
+
+# Path to the frontend directory (project root / frontend)
+FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
 # ---------------------------------------------------------------------------
 # Logging — must be configured before any other module emits a log record
@@ -126,9 +131,45 @@ app.include_router(api_router)
 
 
 # ---------------------------------------------------------------------------
+# Frontend static files
+# Mount the frontend directory so the browser can fetch CSS/JS assets at
+# /frontend/css/*.css and /frontend/js/*.js.
+# ---------------------------------------------------------------------------
+if FRONTEND_DIR.exists():
+    app.mount("/frontend", StaticFiles(directory=str(FRONTEND_DIR)), name="frontend")
+
+
+# ---------------------------------------------------------------------------
 # Health check
 # ---------------------------------------------------------------------------
 @app.get("/health", tags=["Health"], summary="Health check")
 async def health_check():
     """Returns 200 OK when the service is running."""
     return JSONResponse({"status": "ok", "version": settings.APP_VERSION})
+
+
+# ---------------------------------------------------------------------------
+# SPA catch-all — serve index.html for any non-API path so that the
+# hash-based router works on direct URL access / refresh.
+# ---------------------------------------------------------------------------
+@app.get("/", include_in_schema=False)
+@app.get("/{full_path:path}", include_in_schema=False)
+async def spa_index(request: Request, full_path: str = ""):
+    """Serve the frontend SPA for all non-API routes."""
+    # Only intercept browser (non-API, non-static) requests
+    if (
+        full_path.startswith("api/")
+        or full_path.startswith("docs")
+        or full_path.startswith("redoc")
+        or full_path.startswith("openapi")
+        or full_path.startswith("health")
+        or full_path.startswith("frontend/")
+    ):
+        # Let FastAPI's normal routing handle it (returns 404 if not matched)
+        from fastapi.responses import Response as FResponse
+        return FResponse(status_code=404)
+
+    index = FRONTEND_DIR / "index.html"
+    if index.exists():
+        return FileResponse(str(index))
+    return JSONResponse({"detail": "Frontend not found"}, status_code=404)

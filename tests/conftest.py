@@ -1,3 +1,5 @@
+# pytest -m debug -v -s ./tests/test_tasks.py
+
 import logging
 import os
 
@@ -39,6 +41,7 @@ async def setup_db(request):
     logger.info("=" * 70)
     logger.info("TEST START | %s", test_name)
     logger.info("=" * 70)
+    logger.info("Setting the DB")
 
     async with TEST_ENGINE.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
@@ -46,15 +49,19 @@ async def setup_db(request):
 
     yield
 
-    async with TEST_ENGINE.begin() as conn:
-        await conn.run_sync(Base.metadata.drop_all)
-    logger.info("FIXTURE | setup_db | tables dropped")
+    # Teardown commented out intentionally — preserves data between test runs
+    # so records created via the frontend and backend remain visible.
+    # Uncomment to restore full isolation between tests.
+    # async with TEST_ENGINE.begin() as conn:
+    #     await conn.run_sync(Base.metadata.drop_all)
+    # logger.info("FIXTURE | setup_db | tables dropped")
     logger.info("TEST END   | %s", test_name)
 
 
 @pytest_asyncio.fixture
 async def db_session() -> AsyncSession:
     logger.info("FIXTURE | db_session | opening session")
+    logger.info("=" * 70)
     async with TestSessionLocal() as session:
         yield session
     logger.info("FIXTURE | db_session | session closed")
@@ -64,6 +71,7 @@ async def db_session() -> AsyncSession:
 async def client() -> AsyncClient:
     """Async HTTP client with the test DB injected."""
     logger.info("FIXTURE | client | creating AsyncClient with test DB override")
+    logger.info("=" * 70)
 
     async def override_get_db():
         async with TestSessionLocal() as session:
@@ -104,6 +112,7 @@ async def registered_user(client: AsyncClient) -> dict:
         REGISTER_PAYLOAD["username"],
         REGISTER_PAYLOAD["email"],
     )
+    
     resp = await client.post("/api/v1/auth/register", json=REGISTER_PAYLOAD)
     assert resp.status_code == 201
     data = resp.json()
